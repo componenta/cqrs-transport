@@ -207,8 +207,8 @@ final class CommandWorker
             );
         }
 
-        while (!$this->shouldStop) {
-            if (!$this->processOne() && !$this->shouldStop) {
+        while (!$this->isStopRequested()) {
+            if (!$this->processOne() && !$this->isStopRequested()) {
                 sleep($sleep);
             }
         }
@@ -217,5 +217,10 @@ final class CommandWorker
     public function stop(): void
     {
         $this->shouldStop = true;
+    }
+
+    private function isStopRequested(): bool
+    {
+        return $this->shouldStop;
     }
 }
