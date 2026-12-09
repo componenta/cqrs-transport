@@ -32,9 +32,6 @@
     },
     "minimum-stability": "stable",
     "extra": {
-        "branch-alias": {
-            "dev-refactor/unified-application-build-2026-11-27": "5.1.x-dev"
-        },
         "componenta": {
             "config-providers": [
                 "Componenta\\CQRS\\Transport\\ConfigProvider"
