@@ -4,9 +4,11 @@ Async transport middleware, transport contracts, command serializers, operation-
 
 ## Compatibility
 
-Version 5.1 supports CQRS 4 or 5 and Config 3 or 4, with the existing PHP 8.4
-runtime floor. The update expands dependency compatibility without changing
-transport, middleware, envelope or serializer APIs.
+This branch requires CQRS 5, Config 4.1 and 64-bit PHP 8.5.13 or later in the PHP 8 series.
+`TransportMiddlewareFactory` accepts `Componenta\Config\ContainerValue`.
+It resolves the registry, both serializers and the metadata provider through
+`service()`. A registration of the wrong type, including `null`, raises
+`Componenta\Config\Exception\InvalidContainerValueException` with the service ID.
 
 Transport metadata, serialization and worker dispatch remain runtime operations.
 The package has no App build dependency. CQRS App's prepared registration map can

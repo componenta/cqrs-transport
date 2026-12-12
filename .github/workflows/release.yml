@@ -15,14 +15,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.4', '8.5']
+        php: ['8.5.13', '8.5']
     steps:
       - uses: actions/checkout@v7
-      - name: Checkout released CQRS v4 source
+      - name: Checkout CQRS 5.0.0 source
         uses: actions/checkout@v7
         with:
           repository: componenta/cqrs
-          ref: v4.0.0
+          ref: edc980e17c1d37f071c84846d26f44e37356323c
           path: .ci/cqrs
       - uses: shivammathur/setup-php@v2
         with:
@@ -32,10 +32,10 @@ jobs:
       - name: Configure Composer authentication
         run: composer config --global github-oauth.github.com "${{ github.token }}"
       - run: composer validate --strict
-      - name: Use released CQRS v4 source
+      - name: Use CQRS 5.0.0 source
         run: >-
           composer config --json repositories.componenta-cqrs
-          '{"type":"path","url":".ci/cqrs","options":{"versions":{"componenta/cqrs":"4.0.0"}}}'
+          '{"type":"path","url":".ci/cqrs","options":{"versions":{"componenta/cqrs":"5.0.0"}}}'
       - name: Install dependencies
         shell: bash
         env:

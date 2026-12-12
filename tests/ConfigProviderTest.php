@@ -2,24 +2,32 @@
 
 declare(strict_types=1);
 
+use Componenta\Config\Config;
 use Componenta\Config\ConfigFactory;
 use Componenta\Config\ConfigKey;
+use Componenta\Config\ContainerValue;
 use Componenta\Config\Environment;
+use Componenta\Config\Exception\InvalidContainerValueException;
+use Componenta\CQRS\Command\Factory\TransportMiddlewareFactory;
+use Componenta\CQRS\Command\Metadata\CommandMetadataProviderInterface;
+use Componenta\CQRS\Command\Metadata\ReflectionCommandMetadataProvider;
 use Componenta\CQRS\Command\Middleware\OperationHandlerInterface;
+use Componenta\CQRS\Command\Middleware\TransportMiddleware;
 use Componenta\CQRS\Command\Operation;
 use Componenta\CQRS\Command\OperationInterface;
-use Componenta\CQRS\Command\OperationResult;
-use Componenta\DI\ContainerFactory;
-use Componenta\CQRS\Command\Middleware\TransportMiddleware;
 use Componenta\CQRS\Command\Transport\CommandSerializerInterface;
 use Componenta\CQRS\Command\Transport\Envelope;
 use Componenta\CQRS\Command\Transport\ExecutionMode;
 use Componenta\CQRS\Command\Transport\JsonCommandSerializer;
+use Componenta\CQRS\Command\Transport\JsonOperationContextSerializer;
+use Componenta\CQRS\Command\Transport\OperationContextSerializerInterface;
 use Componenta\CQRS\Command\Transport\TransportInterface;
 use Componenta\CQRS\Command\Transport\TransportRegistry;
 use Componenta\CQRS\Command\Transport\TransportRegistryInterface;
 use Componenta\CQRS\Transport\Attribute\Async;
 use Componenta\CQRS\Transport\ConfigProvider;
+use Componenta\DI\ContainerFactory;
+use Psr\Container\ContainerInterface;
 
 #[Async('queue')]
 final readonly class TransportProviderCommand
@@ -65,30 +73,32 @@ it('wires transport and serializers without any map registration', function (): 
             throw new RuntimeException('Must send to transport.');
         }
     };
-    $result = $container->get(TransportMiddleware::class)->execute(Operation::create(new TransportProviderCommand(7)), $terminal);
+    $result = $container->service(TransportMiddleware::class)->execute(Operation::create(new TransportProviderCommand(7)), $terminal);
     expect($result->attributes[TransportMiddleware::ATTR_EXECUTION_MODE])->toBe(ExecutionMode::ASYNC)
         ->and(json_decode($transport->sent->payload, true))->toBe(['__componenta_cqrs' => 1, 'data' => ['id' => 7]])
         ->and($transport->sent->contextPayload)->toBe('{}');
 });
 
-
-it('rejects each incorrectly configured transport factory dependency', function (string $service): void {
-    $factory = new \Componenta\CQRS\Command\Factory\TransportMiddlewareFactory();
+it('rejects each incorrectly configured transport factory dependency', function (string $service, ?object $invalid): void {
+    $factory = new TransportMiddlewareFactory();
     $services = [
         TransportRegistryInterface::class => new TransportRegistry(),
         CommandSerializerInterface::class => new JsonCommandSerializer(),
-        \Componenta\CQRS\Command\Metadata\CommandMetadataProviderInterface::class
-            => new \Componenta\CQRS\Command\Metadata\ReflectionCommandMetadataProvider(),
-        \Componenta\CQRS\Command\Transport\OperationContextSerializerInterface::class
-            => new \Componenta\CQRS\Command\Transport\JsonOperationContextSerializer(),
+        CommandMetadataProviderInterface::class => new ReflectionCommandMetadataProvider(),
+        OperationContextSerializerInterface::class => new JsonOperationContextSerializer(),
     ];
-    $services[$service] = new stdClass();
-    $container = $this->createStub(\Psr\Container\ContainerInterface::class);
+    $services[$service] = $invalid;
+    $container = $this->createStub(ContainerInterface::class);
     $container->method('get')->willReturnCallback(static fn (string $id): mixed => $services[$id]);
-    expect(fn () => $factory($container))->toThrow(LogicException::class, $service);
+    $values = new ContainerValue($container, new Config([], new Environment([])));
+
+    expect(fn () => $factory($values))->toThrow(InvalidContainerValueException::class, $service);
 })->with([
     TransportRegistryInterface::class,
     CommandSerializerInterface::class,
-    \Componenta\CQRS\Command\Metadata\CommandMetadataProviderInterface::class,
-    \Componenta\CQRS\Command\Transport\OperationContextSerializerInterface::class,
+    CommandMetadataProviderInterface::class,
+    OperationContextSerializerInterface::class,
+])->with([
+    'incorrect service type' => [new stdClass()],
+    'registered null' => [null],
 ]);
