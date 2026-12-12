@@ -1,4 +1,4 @@
-name: Unified build integration
+name: CQRS Transport checks
 
 on:
   push:
@@ -12,8 +12,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  integration:
-    uses: componenta/skeleton/.github/workflows/build-integration.yml@refactor/unified-application-build-2026-11-27
-    with:
-      repository: ${{ github.repository }}
-      revision: ${{ github.sha }}
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5.13'
+          coverage: none
+          tools: composer:v2
+      - run: composer validate --strict
+      - uses: componenta/skeleton/.github/actions/source-packages@2a2a36d876f9ab1857c748f225901165f48e9fde
+        with:
+          packages: config
+      - run: composer update --no-interaction --prefer-dist --no-progress
+      - run: composer check-platform-reqs
+      - run: composer test
+      - run: composer analyse
