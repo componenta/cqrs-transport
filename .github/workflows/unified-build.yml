@@ -24,9 +24,9 @@ jobs:
           coverage: none
           tools: composer:v2
       - run: composer validate --strict
-      - uses: componenta/skeleton/.github/actions/source-packages@2a2a36d876f9ab1857c748f225901165f48e9fde
+      - uses: componenta/skeleton/.github/actions/source-packages@01ab40287334708b4cbabf8ef8d3f2424f55f5be
         with:
-          packages: config
+          packages: 'config cqrs di'
       - run: composer update --no-interaction --prefer-dist --no-progress
       - run: composer check-platform-reqs
       - run: composer test
